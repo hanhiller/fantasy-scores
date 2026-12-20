@@ -1,7 +1,9 @@
 {
  "asOf": "2026-12-19",
- "through": "Weeks 1–14 + Thu Dec 17 (SF@LAC)",
- "depthChart": "ESPN depth charts, Dec 19",
+ "builtAt": "2026-12-20T01:19:17Z",
+ "through": "Weeks 1–14 + SF@LAC",
+ "statsWeek": 15,
+ "depthChart": "ESPN depth charts, 2026-12-19",
  "components": [
   "Games 15+ pts",
   "Games ≤4 pts",

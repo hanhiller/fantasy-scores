@@ -8,7 +8,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
 <style>
-:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0a0d18);--ink:light-dark(#0b0f1a,#e8ebf5);--mute:light-dark(#5a6275,#9aa3b8);--zone:light-dark(#eef2ff,#121831);--line:light-dark(#dfe4f2,#232b48);--cobalt:#1240e0;--hi:light-dark(#1240e0,#7d9bff);--warn:light-dark(#c2410c,#fb923c)}
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0a0d18);--ink:light-dark(#0b0f1a,#e8ebf5);--mute:light-dark(#5a6275,#9aa3b8);--zone:light-dark(#eef2ff,#121831);--line:light-dark(#dfe4f2,#232b48);--cobalt:#1240e0;--hi:light-dark(#1240e0,#7d9bff);--warn:light-dark(#c2410c,#fb923c);--live:light-dark(#d92d20,#ff6b5e)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
@@ -56,6 +56,24 @@ header p{margin:4px 0 0;opacity:.85;font-size:14px}
   <label class="chk"><input type="checkbox" id="active"> Hide players who missed their last game</label>
   <button id="tune" aria-expanded="false" aria-controls="panel">Weights &amp; multipliers</button>
 </div></div>
+
+<style>
+#board{border-bottom:1px solid var(--line)}
+#board[hidden]{display:none}
+#board .wrap{display:flex;gap:8px;overflow-x:auto;padding-top:10px;padding-bottom:10px;scrollbar-width:thin}
+.g{flex:0 0 auto;border:1px solid var(--line);border-radius:8px;padding:6px 10px;font-size:13px;line-height:1.35;min-width:118px}
+.g div{display:flex;justify-content:space-between;gap:10px}
+.g b{font-family:"Space Grotesk";font-weight:600}
+.g small{display:block;color:var(--mute);font-size:11px;margin-top:2px}
+.g.in{border-color:var(--live)}.g.in small{color:var(--live);font-weight:600}
+.g .w{opacity:.55}
+.dot{display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--live);margin-inline-end:5px;vertical-align:1px;animation:pulse 1.6s infinite}
+@keyframes pulse{50%{opacity:.25}}
+.lv{font-family:"Space Grotesk";font-weight:600}
+.lv small{display:block;font-family:Inter;font-weight:400;font-size:11px;color:var(--mute)}
+.lv.in small{color:var(--live);font-weight:600}
+</style>
+<section id="board" hidden aria-label="This week's games"><div class="wrap" id="games"></div></section>
 
 <style>
 #panel{border-bottom:1px solid var(--line)}
@@ -110,9 +128,9 @@ tr.det td{background:var(--zone);white-space:normal}
   <div class="scroll">
   <table id="tbl">
     <thead><tr>
-      <th data-k="rank">#</th><th data-k="name">Player</th><th data-k="score" aria-sort="descending">Score</th><th data-k="opp">Next</th><th data-k="oppRank" title="Opponent rank vs position, last 8 games (1 = toughest)">Opp rk</th><th data-k="qb">Projected QB</th><th data-k="last">Last played</th><th data-k="total">Season pts</th><th>Weekly pts</th>
+      <th data-k="rank">#</th><th data-k="name">Player</th><th data-k="score" aria-sort="descending">Score</th><th data-k="live" title="Half-PPR points this week, live from ESPN during games">This week</th><th data-k="opp">Next</th><th data-k="oppRank" title="Opponent rank vs position, last 8 games (1 = toughest)">Opp rk</th><th data-k="qb">Projected QB</th><th data-k="last">Last played</th><th data-k="total">Season pts</th><th>Weekly pts</th>
     </tr></thead>
-    <tbody id="rows"><tr><td colspan="9">Loading…</td></tr></tbody>
+    <tbody id="rows"><tr><td colspan="10">Loading…</td></tr></tbody>
   </table>
   </div>
 </div></main>
@@ -128,6 +146,7 @@ footer a{color:var(--hi)}
   <h2>How the score works</h2>
   <p>Each stat becomes a 1–10 score: 5 + 2 × (value − pool mean) / pool SD, capped at 1 and 10, against the top 36 RBs, top 36 WRs or top 18 TEs by half-PPR points per game. "Games ≤4 pts" is flipped so fewer duds score higher. The situation score is the weighted average of the scores a player has, then × the RB2 or WR1 multiplier from the current depth chart (not capped, so a WR1 can top 10).</p>
   <p>QB score: success rate (share of dropbacks with positive EPA, scrambles included) of the team's depth-chart QB1 over his last 8 starts, shrunk toward the league mean for small samples. Opponent: half-PPR points allowed to the position over that defense's last 8 games. Every stat counts games played only, so check "Last played" for injured players.</p>
+  <p>Updates: the scores rebuild automatically every few hours from nflverse, which posts each game's full stats overnight. Until then, "This week" shows live half-PPR points from ESPN box scores, refreshed every 30 seconds while games are on (2-point conversions aren't counted live). This page picks up both without a reload.</p>
   <p>Data: <a href="https://github.com/nflverse/nflverse-data">nflverse-data</a> (CC BY 4.0) and ESPN depth charts via nflverse.</p>
 </div></footer>
 
@@ -151,17 +170,96 @@ function score(p){
   const mult=p.depth==="RB2"?cfg.rb2:p.depth==="WR1"?cfg.wr1:1;
   return {base:n/d,mult,final:n/d*mult};
 }
-function spark(wk){
+function spark(wk,live){
+  wk=wk.slice();let li=-1;
+  if(live&&live.pts!=null&&LIVE.week&&wk[LIVE.week-1]==null){li=LIVE.week-1;wk[li]=live.pts}
   const W=120,H=26,max=Math.max(30,...wk.filter(v=>v!=null));
   const bw=W/wk.length;
-  return `<svg class="spark" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" aria-hidden="true">${wk.map((v,i)=>v==null?`<rect x="${i*bw+1}" y="${H-1}" width="${bw-2}" height="1" fill="currentColor" opacity=".25"/>`:`<rect x="${i*bw+1}" y="${H-Math.max(1.5,v/max*H)}" width="${bw-2}" height="${Math.max(1.5,v/max*H)}" fill="${v>=15?'var(--cobalt)':'currentColor'}" opacity="${v>=15?1:.45}"/>`).join("")}</svg>`;
+  return `<svg class="spark" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" aria-hidden="true">${wk.map((v,i)=>v==null?`<rect x="${i*bw+1}" y="${H-1}" width="${bw-2}" height="1" fill="currentColor" opacity=".25"/>`:i===li?`<rect x="${i*bw+1.5}" y="${H-Math.max(1.5,v/max*H)+.5}" width="${bw-3}" height="${Math.max(1,v/max*H-1)}" fill="none" stroke="var(--live)" stroke-width="1"/>`:`<rect x="${i*bw+1}" y="${H-Math.max(1.5,v/max*H)}" width="${bw-2}" height="${Math.max(1.5,v/max*H)}" fill="${v>=15?'var(--cobalt)':'currentColor'}" opacity="${v>=15?1:.45}"/>`).join("")}</svg>`;
 }
+// ---- live points from ESPN ------------------------------------------------
+const ESPN="https://site.api.espn.com/apis/site/v2/sports/football/nfl/";
+const TEAM_FIX={LAR:"LA",WSH:"WAS"};
+const SCORING={passing:{passingYards:.04,passingTouchdowns:4,interceptions:-2},rushing:{rushingYards:.1,rushingTouchdowns:6},
+  receiving:{receptions:.5,receivingYards:.1,receivingTouchdowns:6},fumbles:{fumblesLost:-2},
+  kickReturns:{kickReturnTouchdowns:6},puntReturns:{puntReturnTouchdowns:6}};
+let LIVE={week:null,games:{},pts:{},at:null},liveTimer=null,boxCache={};
+const tm=a=>TEAM_FIX[a]||a;
+// ESPN rejects CORS preflights, so its requests must stay "simple" (no cache option); our own files skip the cache
+async function getJSON(u){const r=await fetch(u,u.startsWith("http")?{}:{cache:"no-store"});if(!r.ok)throw new Error(r.status);return r.json()}
+async function pollLive(){
+  clearTimeout(liveTimer);
+  let anyLive=false;
+  try{
+    const sb=await getJSON(ESPN+"scoreboard");
+    const week=sb.week?.number,type=sb.season?.type;
+    const games={},pts={};
+    for(const e of sb.events||[]){
+      const c=e.competitions[0],st=e.status.type;
+      const h=c.competitors.find(x=>x.homeAway==="home"),a=c.competitors.find(x=>x.homeAway==="away");
+      const g={id:e.id,state:st.state,detail:st.shortDetail,date:e.date,home:tm(h.team.abbreviation),away:tm(a.team.abbreviation),hs:h.score,as:a.score};
+      games[g.home]=g;games[g.away]=g;
+      if(st.state==="in")anyLive=true;
+      if(st.state!=="pre"&&type===2){
+        let box=boxCache[e.id];
+        if(!box||st.state==="in"||!box.final){
+          let d;try{d=await getJSON(ESPN+"summary?event="+e.id)}catch(err){console.warn("box score failed",e.id,err);if(box)Object.assign(pts,box.pts);continue}
+          box={final:st.state==="post",pts:{}};
+          for(const t of d.boxscore?.players||[])for(const cat of t.statistics||[]){
+            const f=SCORING[cat.name];if(!f)continue;
+            for(const ath of cat.athletes||[])cat.keys.forEach((k,i)=>{const v=parseFloat(ath.stats[i]);if(f[k]&&!isNaN(v)){const id=ath.athlete.id;box.pts[id]=(box.pts[id]||0)+v*f[k]}});
+          }
+          boxCache[e.id]=box;
+        }
+        Object.assign(pts,box.pts);
+      }
+    }
+    LIVE={week:type===2?week:null,games,pts,at:new Date()};
+    renderBoard();render();showAsOf();
+  }catch(err){console.warn("live update failed",err)}
+  // every 30 s while a game is on, every 5 min otherwise; paused while the tab is hidden
+  if(!document.hidden)liveTimer=setTimeout(pollLive,anyLive?30000:300000);
+}
+document.addEventListener("visibilitychange",()=>{if(!document.hidden){pollLive();refreshData()}else clearTimeout(liveTimer)});
+function liveFor(p){
+  const g=p.team&&LIVE.games[p.team];
+  if(!g||!LIVE.week)return null;
+  const done=p.wk[LIVE.week-1];
+  if(done!=null)return {pts:done,state:"post",g};
+  if(g.state==="pre")return {pts:null,state:"pre",g};
+  return {pts:Math.round((LIVE.pts[p.espn]||0)*10)/10,state:g.state,g};
+}
+function kick(d){const t=new Date(d);return t.toLocaleDateString([], {weekday:"short"})+" "+t.toLocaleTimeString([], {hour:"numeric",minute:"2-digit"})}
+function renderBoard(){
+  const seen=new Set(),list=[];
+  Object.values(LIVE.games).forEach(g=>{if(!seen.has(g.id)){seen.add(g.id);list.push(g)}});
+  const order={in:0,pre:1,post:2};list.sort((a,b)=>order[a.state]-order[b.state]||a.date.localeCompare(b.date));
+  $("board").hidden=!list.length;
+  $("games").innerHTML=list.map(g=>{
+    const fin=g.state==="post",aw=fin&&+g.as<+g.hs,hw=fin&&+g.hs<+g.as;
+    return `<div class="g ${g.state}"><div class="${aw?"w":""}"><span>${esc(g.away)}</span><b>${g.state==="pre"?"":esc(g.as)}</b></div><div class="${hw?"w":""}"><span>@${esc(g.home)}</span><b>${g.state==="pre"?"":esc(g.hs)}</b></div><small>${g.state==="in"?'<span class="dot"></span>':""}${esc(g.state==="pre"?kick(g.date):g.detail)}</small></div>`}).join("");
+}
+// ---- pick up nightly rebuilds without a reload --------------------------------
+async function refreshData(){
+  try{
+    const m=await getJSON("meta.json");
+    if(m.builtAt&&m.builtAt!==META.builtAt){P=await getJSON("players.json");META=m;teamLast();render();showAsOf()}
+  }catch(e){}
+}
+setInterval(refreshData,600000);
+function ago(t){const s=(Date.now()-new Date(t))/1000;return s<90?"just now":s<5400?Math.round(s/60)+" min ago":s<172800?Math.round(s/3600)+" h ago":Math.round(s/86400)+" days ago"}
+function showAsOf(){
+  const m=META;
+  $("asof").innerHTML=`Stats: ${esc((m.through||"").replace(/^W/,"w"))}${m.builtAt?" · rebuilt "+ago(m.builtAt):m.asOf?" · updated "+esc(m.asOf):""}`+
+    (LIVE.at?`<br>${Object.values(LIVE.games).some(g=>g.state==="in")?'<span class="dot" style="background:#fff"></span>':""}Live points: ${LIVE.at.toLocaleTimeString([], {hour:"numeric",minute:"2-digit",second:"2-digit"})}`:"");
+}
+
 let TL={};function teamLast(){TL={};P.forEach(p=>{if(p.team&&p.last)TL[p.team]=Math.max(TL[p.team]||0,p.last)})}
 const isOut=p=>p.last==null||(p.team&&TL[p.team]&&p.last<TL[p.team]);
 
 function render(){
   const q=$("q").value.trim().toLowerCase(),team=$("team").value,mine=$("mine").checked,act=$("active").checked;
-  let rows=P.map(p=>({...p,...score(p)})).filter(p=>
+  let rows=P.map(p=>{const l=liveFor(p);return {...p,...score(p),lv:l,live:l?.pts??null}}).filter(p=>
     (st.pos==="ALL"||p.pos===st.pos)&&(!team||p.team===team)&&(!mine||p.mine)&&
     (!act||!isOut(p))&&
     (!q||[p.name,p.team,p.qb,p.depth].join(" ").toLowerCase().includes(q)));
@@ -177,15 +275,16 @@ function render(){
       <td class="rk">${i+1}</td>
       <td class="nm">${esc(p.name)}${p.mine?'<span class="tag">Mine</span>':''}${out?'<span class="tag out">Out</span>':''}<small>${esc(posRank[p.name]||p.pos)} · ${esc(p.team||"–")}${p.depth?" · depth "+esc(p.depth):""}</small></td>
       <td><div class="score"><b>${f1(p.final)}</b><i><span style="width:${pct}%"></span></i></div>${p.mult!==1?`<span class="mult">${f1(p.base)} × ${p.mult}</span>`:""}</td>
+      <td class="lv ${p.lv?.state||""}">${p.lv?(p.lv.pts==null?"–":f1(p.lv.pts)):"–"}${p.lv?`<small>${p.lv.state==="in"?'<span class="dot"></span>'+esc(p.lv.g.detail):p.lv.state==="pre"?esc(kick(p.lv.g.date)):"Final"}</small>`:""}</td>
       <td>${esc(p.opp||"–")}${p.nextWk?` <small style="color:var(--mute)">wk ${esc(p.nextWk)}</small>`:""}</td>
       <td class="num">${p.oppRank??"–"}</td>
       <td>${esc(p.qb||"–")}</td>
       <td class="num">${p.last?("wk "+esc(p.last)):"–"}</td>
       <td class="num">${f1(p.total)}</td>
-      <td>${spark(p.wk)}</td></tr>`;
-    const det=st.open.has(p.name)?`<tr class="det"><td></td><td colspan="8"><div class="comp">${LABELS.map((l,j)=>`<div><span>${l} <small style="color:var(--mute)">×${cfg.w[j]}</small></span><b>${f1(p.s[j])}</b></div>`).join("")}</div>
+      <td>${spark(p.wk,p.lv)}</td></tr>`;
+    const det=st.open.has(p.name)?`<tr class="det"><td></td><td colspan="9"><div class="comp">${LABELS.map((l,j)=>`<div><span>${l} <small style="color:var(--mute)">×${cfg.w[j]}</small></span><b>${f1(p.s[j])}</b></div>`).join("")}</div>
       <p class="facts">${p.gp} games · opponent allows ${f1(p.oppPA)} half-PPR/g to ${esc(p.pos)}s over its last 8 · ${esc(p.qb||"QB unknown")} success rate ${p.qbSR==null?"–":(p.qbSR*100).toFixed(1)+"%"} over his last 8 starts</p></td></tr>`:"";
-    return main+det}).join("")||'<tr><td colspan="9">No players match.</td></tr>';
+    return main+det}).join("")||'<tr><td colspan="10">No players match.</td></tr>';
   document.querySelectorAll("th[data-k]").forEach(th=>th.removeAttribute("aria-sort"));
   const th=document.querySelector(`th[data-k="${st.sort}"]`);if(th)th.setAttribute("aria-sort",st.dir<0?"descending":"ascending");
 }
@@ -210,10 +309,10 @@ addEventListener("claude:export",e=>e.detail.setRows("#tbl",P.map(p=>{const s=sc
 buildWeights();
 Promise.all([fetch("players.json").then(r=>r.json()),fetch("meta.json").then(r=>r.json()).catch(()=>({}))]).then(([p,m])=>{
   P=p;META=m;teamLast();
-  $("asof").textContent=`Data: ${(m.through||"").replace(/^W/,"w")}${m.asOf?" · updated "+m.asOf:""}`;
+  showAsOf();
   [...new Set(P.map(x=>x.team).filter(Boolean))].sort().forEach(t=>$("team").insertAdjacentHTML("beforeend",`<option>${esc(t)}</option>`));
-  render();
-}).catch(err=>{$("rows").innerHTML=`<tr><td colspan="9">Couldn't load players.json (${esc(err.message)}). If you opened this file directly, serve the folder instead (e.g. python -m http.server).</td></tr>`});
+  render();pollLive();
+}).catch(err=>{$("rows").innerHTML=`<tr><td colspan="10">Couldn't load players.json (${esc(err.message)}). If you opened this file directly, serve the folder instead (e.g. python -m http.server).</td></tr>`});
 }
 </script>
 </body>
