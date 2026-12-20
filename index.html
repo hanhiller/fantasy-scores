@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Fantasy situation scores</title>
+<meta name="claude:search" content="A fantasy football rankings tool for half-PPR leagues. Players are scored 1 to 10 on usage, scoring, matchup and quarterback play, and the user can filter by position or team, search, and tune the weights and depth-chart multipliers live. Styled like an engineering datasheet with a cobalt title strip and dense sortable table.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0a0d18);--ink:light-dark(#0b0f1a,#e8ebf5);--mute:light-dark(#5a6275,#9aa3b8);--zone:light-dark(#eef2ff,#121831);--line:light-dark(#dfe4f2,#232b48);--cobalt:#1240e0;--hi:light-dark(#1240e0,#7d9bff);--warn:light-dark(#c2410c,#fb923c)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,.num{font-family:"Space Grotesk",Inter,sans-serif}
+.wrap{max-width:1240px;margin:0 auto;padding:0 16px}
+button,input,select{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--hi);outline-offset:2px}
+.scroll{overflow-x:auto}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+header{background:var(--cobalt);color:#fff}
+header .wrap{display:flex;flex-wrap:wrap;align-items:end;justify-content:space-between;gap:8px 24px;padding-top:22px;padding-bottom:18px}
+header h1{margin:0;font-size:clamp(30px,5vw,46px);line-height:1.05;font-weight:700}
+header p{margin:4px 0 0;opacity:.85;font-size:14px}
+#asof{font-size:13px;opacity:.85;text-align:end}
+</style>
+<header><div class="wrap">
+  <div><h1>Situation scores</h1><p>Half-PPR · 1–10 vs. a league pool at each position · weights and multipliers are yours to tune</p></div>
+  <div id="asof">Loading data…</div>
+</div></header>
+
+<style>
+.bar{background:var(--zone);border-bottom:1px solid var(--line)}
+.bar .wrap{display:flex;flex-wrap:wrap;gap:10px;align-items:center;padding-top:12px;padding-bottom:12px}
+.seg{display:flex;border:1px solid var(--line);border-radius:8px;overflow:hidden;background:var(--bg)}
+.seg button{border:0;background:none;padding:0 14px;min-height:44px;cursor:pointer;font-weight:500}
+.seg button[aria-pressed=true]{background:var(--cobalt);color:#fff}
+.bar input[type=search],.bar select{min-height:44px;border:1px solid var(--line);border-radius:8px;background:var(--bg);padding:0 12px;font-size:16px}
+.bar input[type=search]{flex:1 1 200px}
+.chk{display:flex;align-items:center;gap:8px;min-height:44px;padding:0 4px;cursor:pointer}
+.chk input{width:20px;height:20px;accent-color:var(--cobalt)}
+#tune{min-height:44px;border:1px solid var(--cobalt);color:var(--hi);background:var(--bg);border-radius:8px;padding:0 14px;font-weight:600;cursor:pointer}
+</style>
+<div class="bar"><div class="wrap">
+  <div class="seg" role="group" aria-label="Position">
+    <button data-pos="ALL" aria-pressed="true">All</button><button data-pos="RB" aria-pressed="false">RB</button><button data-pos="WR" aria-pressed="false">WR</button><button data-pos="TE" aria-pressed="false">TE</button>
+  </div>
+  <input type="search" id="q" placeholder="Search player, team or QB" aria-label="Search">
+  <select id="team" aria-label="Team"><option value="">All teams</option></select>
+  <label class="chk"><input type="checkbox" id="mine"> My list only</label>
+  <label class="chk"><input type="checkbox" id="active"> Hide players who missed their last game</label>
+  <button id="tune" aria-expanded="false" aria-controls="panel">Weights &amp; multipliers</button>
+</div></div>
+
+<style>
+#panel{border-bottom:1px solid var(--line)}
+#panel[hidden]{display:none}
+#panel .wrap{padding-top:16px;padding-bottom:18px}
+#panel h2{font-size:18px;margin:0 0 10px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:10px 22px}
+.w label{display:flex;justify-content:space-between;font-size:14px;font-weight:500}
+.w input[type=range]{width:100%;height:28px;accent-color:var(--cobalt)}
+.w output{font-family:"Space Grotesk";color:var(--hi);font-weight:600}
+.mults{display:flex;flex-wrap:wrap;gap:12px 28px;margin-top:14px;align-items:center}
+.mults label{display:flex;gap:8px;align-items:center;font-weight:500}
+.mults input{width:84px;min-height:44px;border:1px solid var(--line);border-radius:8px;background:var(--bg);padding:0 10px;font-size:16px}
+#reset{min-height:44px;border:1px solid var(--line);background:var(--zone);border-radius:8px;padding:0 14px;cursor:pointer}
+</style>
+<section id="panel" hidden><div class="wrap">
+  <h2>Weights</h2>
+  <div class="grid" id="weights"></div>
+  <div class="mults">
+    <label>RB2 multiplier <input id="mRB2" type="number" step="0.05" min="0" max="2" value="0.9"></label>
+    <label>WR1 multiplier <input id="mWR1" type="number" step="0.05" min="0" max="2" value="1.1"></label>
+    <button id="reset">Reset to defaults</button>
+  </div>
+</div></section>
+
+<style>
+main .wrap{padding-top:14px;padding-bottom:28px}
+#count{color:var(--mute);font-size:13px;margin:0 0 8px}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th{position:sticky;top:0;background:var(--bg);text-align:start;font-weight:600;font-size:13px;color:var(--mute);border-bottom:2px solid var(--ink);padding:8px 8px;white-space:nowrap;cursor:pointer;user-select:none}
+th[aria-sort=descending]::after{content:" ↓"}th[aria-sort=ascending]::after{content:" ↑"}
+td{padding:8px;border-bottom:1px solid var(--line);vertical-align:middle;white-space:nowrap}
+tbody tr.p{cursor:pointer}tbody tr.p:hover{background:var(--zone)}
+.rk{color:var(--mute);font-family:"Space Grotesk";width:2.5em}
+.nm{font-weight:600}.nm small{display:block;font-weight:400;color:var(--mute);font-size:12px}
+.tag{display:inline-block;font-size:11px;font-weight:600;padding:1px 6px;border-radius:4px;background:var(--zone);color:var(--hi);margin-inline-start:6px;vertical-align:1px}
+.tag.out{background:none;border:1px solid var(--warn);color:var(--warn)}
+.score{display:flex;align-items:center;gap:8px;min-width:150px}
+.score b{font-family:"Space Grotesk";font-size:17px;width:2.6em;text-align:end}
+.score i{flex:1;height:8px;background:var(--zone);border-radius:4px;overflow:hidden}
+.score i span{display:block;height:100%;background:var(--cobalt)}
+.mult{font-size:12px;color:var(--mute)}
+.spark{display:block}
+tr.det td{background:var(--zone);white-space:normal}
+.comp{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:6px 18px;padding:4px 0}
+.comp div{display:flex;justify-content:space-between;gap:8px;font-size:13px}
+.comp b{font-family:"Space Grotesk"}
+.facts{margin:8px 0 2px;font-size:13px;color:var(--mute)}
+</style>
+<main><div class="wrap">
+  <p id="count"></p>
+  <div class="scroll">
+  <table id="tbl">
+    <thead><tr>
+      <th data-k="rank">#</th><th data-k="name">Player</th><th data-k="score" aria-sort="descending">Score</th><th data-k="opp">Next</th><th data-k="oppRank" title="Opponent rank vs position, last 8 games (1 = toughest)">Opp rk</th><th data-k="qb">Projected QB</th><th data-k="last">Last played</th><th data-k="total">Season pts</th><th>Weekly pts</th>
+    </tr></thead>
+    <tbody id="rows"><tr><td colspan="9">Loading…</td></tr></tbody>
+  </table>
+  </div>
+</div></main>
+
+<style>
+footer{background:var(--zone);border-top:1px solid var(--line);font-size:14px;color:var(--mute)}
+footer .wrap{padding-top:18px;padding-bottom:26px;max-width:1240px}
+footer h2{color:var(--ink);font-size:17px;margin:0 0 6px}
+footer p{margin:6px 0;max-width:80ch}
+footer a{color:var(--hi)}
+</style>
+<footer><div class="wrap">
+  <h2>How the score works</h2>
+  <p>Each stat becomes a 1–10 score: 5 + 2 × (value − pool mean) / pool SD, capped at 1 and 10, against the top 36 RBs, top 36 WRs or top 18 TEs by half-PPR points per game. "Games ≤4 pts" is flipped so fewer duds score higher. The situation score is the weighted average of the scores a player has, then × the RB2 or WR1 multiplier from the current depth chart (not capped, so a WR1 can top 10).</p>
+  <p>QB score: success rate (share of dropbacks with positive EPA, scrambles included) of the team's depth-chart QB1 over his last 8 starts, shrunk toward the league mean for small samples. Opponent: half-PPR points allowed to the position over that defense's last 8 games. Every stat counts games played only, so check "Last played" for injured players.</p>
+  <p>Data: <a href="https://github.com/nflverse/nflverse-data">nflverse-data</a> (CC BY 4.0) and ESPN depth charts via nflverse.</p>
+</div></footer>
+
+<script>
+{
+const LABELS=["Games 15+ pts","Games ≤4 pts","Last-5 avg pts","Median pts","Median snap %","RZ touches / game","Last-5 avg snap %","Touches / game","Targets / game","Opponent (last 8)","QB success rate"];
+const DEF={w:[1.5,1.5,2,3,1,1.5,1,2,2,1,1],rb2:0.9,wr1:1.1};
+const KEY="fss-settings-v1";
+let P=[],META={},st={pos:"ALL",sort:"score",dir:-1,open:new Set()};
+let cfg=load();
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const f1=x=>x==null?"–":(+x).toFixed(1);
+
+function load(){try{const c=JSON.parse(localStorage.getItem(KEY));if(c&&c.w&&c.w.length===11)return c}catch(e){}return structuredClone(DEF)}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(cfg))}catch(e){}}
+
+function score(p){
+  let n=0,d=0;p.s.forEach((v,i)=>{if(v!=null){n+=v*cfg.w[i];d+=cfg.w[i]}});
+  if(!d)return {base:null,mult:1,final:null};
+  const mult=p.depth==="RB2"?cfg.rb2:p.depth==="WR1"?cfg.wr1:1;
+  return {base:n/d,mult,final:n/d*mult};
+}
+function spark(wk){
+  const W=120,H=26,max=Math.max(30,...wk.filter(v=>v!=null));
+  const bw=W/wk.length;
+  return `<svg class="spark" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" aria-hidden="true">${wk.map((v,i)=>v==null?`<rect x="${i*bw+1}" y="${H-1}" width="${bw-2}" height="1" fill="currentColor" opacity=".25"/>`:`<rect x="${i*bw+1}" y="${H-Math.max(1.5,v/max*H)}" width="${bw-2}" height="${Math.max(1.5,v/max*H)}" fill="${v>=15?'var(--cobalt)':'currentColor'}" opacity="${v>=15?1:.45}"/>`).join("")}</svg>`;
+}
+let TL={};function teamLast(){TL={};P.forEach(p=>{if(p.team&&p.last)TL[p.team]=Math.max(TL[p.team]||0,p.last)})}
+const isOut=p=>p.last==null||(p.team&&TL[p.team]&&p.last<TL[p.team]);
+
+function render(){
+  const q=$("q").value.trim().toLowerCase(),team=$("team").value,mine=$("mine").checked,act=$("active").checked;
+  let rows=P.map(p=>({...p,...score(p)})).filter(p=>
+    (st.pos==="ALL"||p.pos===st.pos)&&(!team||p.team===team)&&(!mine||p.mine)&&
+    (!act||!isOut(p))&&
+    (!q||[p.name,p.team,p.qb,p.depth].join(" ").toLowerCase().includes(q)));
+  const k=st.sort==="score"?"final":st.sort;
+  rows.sort((a,b)=>{const x=a[k],y=b[k];if(x==null&&y==null)return 0;if(x==null)return 1;if(y==null)return -1;return (typeof x==="string"?x.localeCompare(y):x-y)*st.dir});
+  const ranked=P.map(p=>({...p,...score(p)})).filter(p=>p.final!=null).sort((a,b)=>b.final-a.final);
+  const posRank={};const cnt={};ranked.forEach(p=>{cnt[p.pos]=(cnt[p.pos]||0)+1;posRank[p.name]=p.pos+cnt[p.pos]});
+  $("count").textContent=`${rows.length} of ${P.length} players · click a row for the full breakdown`;
+  $("rows").innerHTML=rows.map((p,i)=>{
+    const out=p.last!=null&&isOut(p);
+    const pct=p.final==null?0:Math.min(100,p.final*10);
+    const main=`<tr class="p" data-n="${esc(p.name)}" tabindex="0" aria-expanded="${st.open.has(p.name)}">
+      <td class="rk">${i+1}</td>
+      <td class="nm">${esc(p.name)}${p.mine?'<span class="tag">Mine</span>':''}${out?'<span class="tag out">Out</span>':''}<small>${esc(posRank[p.name]||p.pos)} · ${esc(p.team||"–")}${p.depth?" · depth "+esc(p.depth):""}</small></td>
+      <td><div class="score"><b>${f1(p.final)}</b><i><span style="width:${pct}%"></span></i></div>${p.mult!==1?`<span class="mult">${f1(p.base)} × ${p.mult}</span>`:""}</td>
+      <td>${esc(p.opp||"–")}${p.nextWk?` <small style="color:var(--mute)">wk ${esc(p.nextWk)}</small>`:""}</td>
+      <td class="num">${p.oppRank??"–"}</td>
+      <td>${esc(p.qb||"–")}</td>
+      <td class="num">${p.last?("wk "+esc(p.last)):"–"}</td>
+      <td class="num">${f1(p.total)}</td>
+      <td>${spark(p.wk)}</td></tr>`;
+    const det=st.open.has(p.name)?`<tr class="det"><td></td><td colspan="8"><div class="comp">${LABELS.map((l,j)=>`<div><span>${l} <small style="color:var(--mute)">×${cfg.w[j]}</small></span><b>${f1(p.s[j])}</b></div>`).join("")}</div>
+      <p class="facts">${p.gp} games · opponent allows ${f1(p.oppPA)} half-PPR/g to ${esc(p.pos)}s over its last 8 · ${esc(p.qb||"QB unknown")} success rate ${p.qbSR==null?"–":(p.qbSR*100).toFixed(1)+"%"} over his last 8 starts</p></td></tr>`:"";
+    return main+det}).join("")||'<tr><td colspan="9">No players match.</td></tr>';
+  document.querySelectorAll("th[data-k]").forEach(th=>th.removeAttribute("aria-sort"));
+  const th=document.querySelector(`th[data-k="${st.sort}"]`);if(th)th.setAttribute("aria-sort",st.dir<0?"descending":"ascending");
+}
+
+function buildWeights(){
+  $("weights").innerHTML=LABELS.map((l,i)=>`<div class="w"><label for="w${i}">${l}<output id="o${i}">${cfg.w[i]}</output></label><input type="range" id="w${i}" min="0" max="5" step="0.5" value="${cfg.w[i]}"></div>`).join("");
+  $("mRB2").value=cfg.rb2;$("mWR1").value=cfg.wr1;
+}
+
+document.querySelector(".seg").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;st.pos=b.dataset.pos;document.querySelectorAll(".seg button").forEach(x=>x.setAttribute("aria-pressed",x===b));render()});
+["q","team","mine","active"].forEach(id=>$(id).addEventListener("input",render));
+$("tune").addEventListener("click",()=>{const h=$("panel").hidden=!$("panel").hidden;$("tune").setAttribute("aria-expanded",!h)});
+$("weights").addEventListener("input",e=>{const i=+e.target.id.slice(1);if(isNaN(i))return;cfg.w[i]=+e.target.value;$("o"+i).textContent=cfg.w[i];save();render()});
+["mRB2","mWR1"].forEach(id=>$(id).addEventListener("input",()=>{const v=parseFloat($(id).value);if(isNaN(v))return;cfg[id==="mRB2"?"rb2":"wr1"]=v;save();render()}));
+$("reset").addEventListener("click",()=>{cfg=structuredClone(DEF);save();buildWeights();render()});
+document.querySelector("thead").addEventListener("click",e=>{const th=e.target.closest("th[data-k]");if(!th)return;const k=th.dataset.k;if(k==="rank"){st.sort="score";st.dir=-1}else if(st.sort===k)st.dir*=-1;else{st.sort=k;st.dir=["name","opp","qb"].includes(k)?1:-1}render()});
+function toggle(tr){const n=tr.dataset.n;st.open.has(n)?st.open.delete(n):st.open.add(n);render()}
+$("rows").addEventListener("click",e=>{const tr=e.target.closest("tr.p");if(tr)toggle(tr)});
+$("rows").addEventListener("keydown",e=>{const tr=e.target.closest("tr.p");if(tr&&(e.key==="Enter"||e.key===" ")){e.preventDefault();toggle(tr)}});
+addEventListener("claude:export",e=>e.detail.setRows("#tbl",P.map(p=>{const s=score(p);return {Player:p.name,Pos:p.pos,Team:p.team||"",Depth:p.depth,Score:s.final==null?"":s.final.toFixed(2),Next:p.opp||"","Opp rank":p.oppRank??"",QB:p.qb||"","Last played":p.last??""}})));
+
+buildWeights();
+Promise.all([fetch("players.json").then(r=>r.json()),fetch("meta.json").then(r=>r.json()).catch(()=>({}))]).then(([p,m])=>{
+  P=p;META=m;teamLast();
+  $("asof").textContent=`Data: ${(m.through||"").replace(/^W/,"w")}${m.asOf?" · updated "+m.asOf:""}`;
+  [...new Set(P.map(x=>x.team).filter(Boolean))].sort().forEach(t=>$("team").insertAdjacentHTML("beforeend",`<option>${esc(t)}</option>`));
+  render();
+}).catch(err=>{$("rows").innerHTML=`<tr><td colspan="9">Couldn't load players.json (${esc(err.message)}). If you opened this file directly, serve the folder instead (e.g. python -m http.server).</td></tr>`});
+}
+</script>
+</body>
+</html>

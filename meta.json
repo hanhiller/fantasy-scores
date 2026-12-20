@@ -1,0 +1,18 @@
+{
+ "asOf": "2026-12-19",
+ "through": "Weeks 1–14 + Thu Dec 17 (SF@LAC)",
+ "depthChart": "ESPN depth charts, Dec 19",
+ "components": [
+  "Games 15+ pts",
+  "Games ≤4 pts",
+  "Last-5 avg pts",
+  "Median pts",
+  "Median snap %",
+  "RZ touches / game",
+  "Last-5 avg snap %",
+  "Touches / game",
+  "Targets / game",
+  "Opp rank score (last 8)",
+  "QB score (success rate)"
+ ]
+}
