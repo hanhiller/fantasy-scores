@@ -240,7 +240,7 @@ def main():
             out.append({**p, "team": None, "depth": "", "gp": 0, "last": None, "nextWk": None, "opp": None,
                         "oppRank": None, "oppPA": None, "qb": None, "qbSR": None, "total": None,
                         "s": [None] * 11, "wk": [None] * n_weeks})
-    out.sort(key=lambda p: ({"RB": 0, "WR": 1, "TE": 2}[p["pos"]], -(p["total"] or 0)))
+    out.sort(key=lambda p: ({"RB": 0, "WR": 1, "TE": 2}[p["pos"]], -(p["total"] or 0), p["name"]))
 
     with open(old_path, "w", encoding="utf-8") as f:
         f.write("[\n" + ",\n".join(json.dumps(p, ensure_ascii=False) for p in out) + "\n]\n")
