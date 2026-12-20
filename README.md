@@ -1,4 +1,4 @@
-# Fantasy situation scores
+# Nick's Fantasy
 
 A static site (no build step): `index.html` loads `players.json` and `meta.json` and recomputes
 every score in the browser, so the weights and RB2/WR1 multipliers are live sliders.
