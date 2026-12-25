@@ -1,9 +1,9 @@
 {
- "asOf": "2026-12-24",
- "builtAt": "2026-12-24T10:32:49Z",
- "through": "Weeks 1–15",
- "statsWeek": 15,
- "depthChart": "ESPN depth charts, 2026-12-24",
+ "asOf": "2026-12-25",
+ "builtAt": "2026-12-25T10:43:07Z",
+ "through": "Weeks 1–15 + HOU@PHI",
+ "statsWeek": 16,
+ "depthChart": "ESPN depth charts, 2026-12-25",
  "components": [
   "Games 15+ pts",
   "Games ≤4 pts",
