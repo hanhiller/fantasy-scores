@@ -1,9 +1,9 @@
 {
  "asOf": "2026-12-31",
- "builtAt": "2026-12-31T17:17:50Z",
- "through": "Weeks 1–16",
- "statsWeek": 16,
- "depthChart": "ESPN depth charts, 2026-12-31",
+ "builtAt": "2027-01-01T07:05:08Z",
+ "through": "Weeks 1–16 + BAL@CIN",
+ "statsWeek": 17,
+ "depthChart": "ESPN depth charts, 2027-01-01",
  "components": [
   "Games 15+ pts",
   "Games ≤4 pts",
